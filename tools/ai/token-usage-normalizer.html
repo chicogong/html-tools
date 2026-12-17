@@ -1,0 +1,1372 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Token 用量口径核对台 - WebUtils</title>
+
+    <meta
+      name="description"
+      content="在浏览器本地读取 OpenAI Chat Completions、OpenAI Responses 或 Anthropic Messages 单次响应与 usage JSON，拆分普通输入、缓存读取、缓存写入、输出与读缓存命中率，缺失或混用协议标为待核，并导出标准化 JSON。"
+    />
+    <meta
+      name="keywords"
+      content="token usage 口径核对 openai responses chat completions anthropic messages 缓存命中率 cached_tokens cache_read_input_tokens json 离线"
+    />
+    <meta name="author" content="WebUtils" />
+    <meta name="robots" content="index, follow" />
+    <link rel="canonical" href="https://tools.realtime-ai.chat/tools/ai/token-usage-normalizer" />
+
+    <meta property="og:title" content="Token 用量口径核对台 - WebUtils" />
+    <meta
+      property="og:description"
+      content="在浏览器本地解析 OpenAI Chat、Responses 与 Anthropic Messages 响应或 usage JSON，拆出普通输入、缓存读写、输出与读缓存命中率，缺项或混用标待核，支持导出标准化 JSON。"
+    />
+    <meta property="og:type" content="website" />
+    <meta
+      property="og:url"
+      content="https://tools.realtime-ai.chat/tools/ai/token-usage-normalizer"
+    />
+    <meta property="og:site_name" content="WebUtils" />
+    <meta property="og:locale" content="zh_CN" />
+    <meta property="og:image" content="https://tools.realtime-ai.chat/social-preview.png" />
+    <meta property="og:image:width" content="1280" />
+    <meta property="og:image:height" content="640" />
+    <meta property="og:image:type" content="image/png" />
+
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content="Token 用量口径核对台 - WebUtils" />
+    <meta
+      name="twitter:description"
+      content="本地核对 OpenAI Chat、Responses 与 Anthropic Messages 原生 usage 口径，拆分普通输入、缓存读写、输出与命中率，并导出标准化 JSON。"
+    />
+    <meta name="twitter:image" content="https://tools.realtime-ai.chat/social-preview.png" />
+
+    <link rel="icon" type="image/svg+xml" href="../../favicon.svg" />
+    <link rel="icon" type="image/png" sizes="32x32" href="../../favicon-32x32.png" />
+    <link rel="icon" type="image/png" sizes="16x16" href="../../favicon-16x16.png" />
+    <link rel="apple-touch-icon" href="../../apple-touch-icon.png" />
+    <meta name="theme-color" content="#0a0a0f" />
+    <link rel="manifest" href="../../manifest.json" />
+
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+          {
+            "@type": "ListItem",
+            "position": 1,
+            "name": "首页",
+            "item": "https://tools.realtime-ai.chat/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 2,
+            "name": "AI 工具",
+            "item": "https://tools.realtime-ai.chat/tools/ai/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 3,
+            "name": "Token 用量口径核对台",
+            "item": "https://tools.realtime-ai.chat/tools/ai/token-usage-normalizer"
+          }
+        ]
+      }
+    </script>
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "SoftwareApplication",
+        "name": "Token 用量口径核对台 - WebUtils",
+        "applicationCategory": "UtilitiesApplication",
+        "operatingSystem": "Any",
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "USD"
+        }
+      }
+    </script>
+
+    <link rel="stylesheet" href="../../assets/css/tool-base.css" />
+    <style>
+      :root {
+        --font-sans: system-ui, -apple-system, "Segoe UI", "Helvetica Neue", sans-serif;
+        --font-mono: ui-monospace, "SFMono-Regular", "Menlo", "Liberation Mono", monospace;
+        --ok-bg: rgb(6 214 160 / 12%);
+        --ok-border: rgb(6 214 160 / 38%);
+        --ok-text: #06d6a0;
+        --warn-bg: rgb(255 159 28 / 12%);
+        --warn-border: rgb(255 159 28 / 42%);
+        --warn-text: #ffb74d;
+        --info-bg: rgb(76 201 240 / 10%);
+        --info-border: rgb(76 201 240 / 35%);
+      }
+
+      [data-theme="light"] {
+        --ok-bg: rgb(5 150 105 / 10%);
+        --ok-border: rgb(5 150 105 / 32%);
+        --ok-text: #047857;
+        --warn-bg: rgb(217 119 6 / 10%);
+        --warn-border: rgb(217 119 6 / 35%);
+        --warn-text: #b45309;
+        --info-bg: rgb(14 165 233 / 8%);
+        --info-border: rgb(14 165 233 / 30%);
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        min-height: 100vh;
+        font-family: var(--font-sans);
+        color: var(--text-primary);
+        background:
+          radial-gradient(ellipse 70% 45% at 50% -10%, var(--glow-cyan), transparent),
+          var(--bg-deep);
+        line-height: 1.6;
+      }
+
+      .tun-wrap {
+        max-width: 1160px;
+        margin: 0 auto;
+        padding: 56px 20px 136px;
+      }
+
+      .tun-head {
+        margin-bottom: var(--space-6);
+      }
+
+      .tun-head h1 {
+        margin: 0 0 var(--space-2);
+        font-size: clamp(1.6rem, 3vw, 2.15rem);
+        letter-spacing: -0.02em;
+        line-height: 1.25;
+      }
+
+      .tun-lead {
+        margin: 0 0 var(--space-4);
+        max-width: 52rem;
+        color: var(--text-secondary);
+        font-size: 0.96rem;
+      }
+
+      .tun-pills {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--space-2);
+      }
+
+      .tun-pill {
+        display: inline-flex;
+        align-items: center;
+        padding: 4px 11px;
+        border: 1px solid var(--border-subtle);
+        border-radius: var(--radius-full);
+        background: var(--bg-card);
+        color: var(--text-secondary);
+        font-size: 0.78rem;
+      }
+
+      .tun-grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+        gap: var(--space-5);
+        align-items: start;
+      }
+
+      .tun-panel {
+        background: var(--bg-card);
+        border: 1px solid var(--border-subtle);
+        border-radius: var(--radius-lg);
+        padding: var(--space-5);
+        box-shadow: var(--shadow-sm);
+        min-width: 0;
+      }
+
+      .tun-panel-title {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--space-2);
+        margin: 0 0 var(--space-4);
+      }
+
+      .tun-panel-title h2 {
+        margin: 0;
+        font-size: 1.05rem;
+      }
+
+      .tun-fieldset {
+        margin: 0 0 var(--space-4);
+        padding: 0;
+        border: 0;
+      }
+
+      .tun-fieldset legend {
+        font-size: 0.86rem;
+        font-weight: 600;
+        color: var(--text-secondary);
+        margin-bottom: var(--space-2);
+      }
+
+      .tun-format-list {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: var(--space-2);
+      }
+
+      .tun-format-option {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        padding: 10px 12px;
+        border: 1px solid var(--border-subtle);
+        border-radius: var(--radius-md);
+        background: var(--bg-input);
+        cursor: pointer;
+        min-height: 44px;
+        transition:
+          border-color var(--transition-fast),
+          background-color var(--transition-fast);
+      }
+
+      .tun-format-option:hover {
+        border-color: var(--border-strong);
+      }
+
+      .tun-format-option input {
+        position: absolute;
+        opacity: 0;
+        pointer-events: none;
+      }
+
+      .tun-format-option[data-selected="true"] {
+        border-color: var(--accent-cyan);
+        background: var(--bg-card-hover);
+      }
+
+      .tun-format-option:has(input:focus-visible) {
+        outline: 2px solid var(--accent-cyan);
+        outline-offset: 2px;
+      }
+
+      .tun-format-name {
+        font-size: 0.86rem;
+        font-weight: 600;
+        color: var(--text-primary);
+      }
+
+      .tun-format-sub {
+        font-size: 0.74rem;
+        color: var(--text-secondary);
+        font-family: var(--font-mono);
+      }
+
+      .tun-formula-bar {
+        margin-top: var(--space-2);
+        padding: 8px 12px;
+        border-radius: var(--radius-md);
+        background: var(--info-bg);
+        border: 1px solid var(--info-border);
+        font-size: 0.8rem;
+        color: var(--text-secondary);
+        font-family: var(--font-mono);
+        overflow-wrap: anywhere;
+      }
+
+      .tun-samples {
+        margin-bottom: var(--space-4);
+      }
+
+      .tun-section-label {
+        display: block;
+        font-size: 0.84rem;
+        font-weight: 600;
+        color: var(--text-secondary);
+        margin-bottom: var(--space-2);
+      }
+
+      .tun-btn-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--space-2);
+      }
+
+      .tun-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        min-height: 40px;
+        padding: 8px 13px;
+        border-radius: var(--radius-md);
+        border: 1px solid var(--border-subtle);
+        background: var(--bg-surface);
+        color: var(--text-primary);
+        font-size: 0.84rem;
+        font-weight: 500;
+        font-family: inherit;
+        cursor: pointer;
+        transition:
+          border-color var(--transition-fast),
+          background-color var(--transition-fast),
+          color var(--transition-fast);
+      }
+
+      .tun-btn:hover:not(:disabled) {
+        border-color: var(--accent-cyan);
+        background: var(--bg-card-hover);
+      }
+
+      .tun-btn:focus-visible {
+        outline: 2px solid var(--accent-cyan);
+        outline-offset: 2px;
+      }
+
+      .tun-btn:disabled {
+        opacity: 0.48;
+        cursor: not-allowed;
+      }
+
+      .tun-btn-primary {
+        border-color: var(--accent-cyan);
+        background: var(--glow-cyan);
+        color: var(--text-primary);
+        font-weight: 600;
+      }
+
+      .tun-btn-sample[aria-pressed="true"] {
+        border-color: var(--accent-cyan);
+        background: var(--glow-cyan);
+      }
+
+      .tun-check-box {
+        display: flex;
+        align-items: flex-start;
+        gap: 10px;
+        padding: 10px 12px;
+        margin-bottom: var(--space-4);
+        border-radius: var(--radius-md);
+        border: 1px solid var(--border-subtle);
+        background: var(--bg-input);
+        cursor: pointer;
+        font-size: 0.84rem;
+        color: var(--text-primary);
+      }
+
+      .tun-check-box[data-highlight="true"] {
+        border-color: var(--warn-border);
+        background: var(--warn-bg);
+      }
+
+      .tun-check-box input {
+        margin-top: 3px;
+        width: 16px;
+        height: 16px;
+        flex-shrink: 0;
+        accent-color: var(--accent-cyan);
+      }
+
+      .tun-check-hint {
+        display: block;
+        margin-top: 2px;
+        font-size: 0.76rem;
+        color: var(--text-secondary);
+      }
+
+      .tun-input-head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--space-2);
+        margin-bottom: var(--space-2);
+      }
+
+      .tun-file-label {
+        position: relative;
+        overflow: hidden;
+      }
+
+      .tun-file-label input {
+        position: absolute;
+        inset: 0;
+        opacity: 0;
+        cursor: pointer;
+      }
+
+      .tun-textarea {
+        width: 100%;
+        min-height: 280px;
+        padding: 12px 14px;
+        border-radius: var(--radius-md);
+        border: 1px solid var(--border-subtle);
+        background: var(--bg-input);
+        color: var(--text-primary);
+        font-family: var(--font-mono);
+        font-size: 0.83rem;
+        line-height: 1.55;
+        resize: vertical;
+        transition: border-color var(--transition-fast);
+      }
+
+      .tun-textarea:focus {
+        outline: none;
+        border-color: var(--accent-cyan);
+      }
+
+      .tun-textarea:focus-visible {
+        outline: 2px solid var(--accent-cyan);
+        outline-offset: 2px;
+      }
+
+      .tun-input-note {
+        margin: var(--space-2) 0 0;
+        font-size: 0.78rem;
+        color: var(--text-secondary);
+      }
+
+      .tun-status {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        padding: 12px 14px;
+        border-radius: var(--radius-md);
+        border: 1px solid var(--border-subtle);
+        background: var(--bg-input);
+        margin-bottom: var(--space-4);
+      }
+
+      .tun-status[data-state="verified"] {
+        border-color: var(--ok-border);
+        background: var(--ok-bg);
+      }
+
+      .tun-status[data-state="pending_review"] {
+        border-color: var(--warn-border);
+        background: var(--warn-bg);
+      }
+
+      .tun-status-head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--space-2);
+      }
+
+      .tun-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 0.84rem;
+        font-weight: 700;
+      }
+
+      .tun-status[data-state="verified"] .tun-badge {
+        color: var(--ok-text);
+      }
+
+      .tun-status[data-state="pending_review"] .tun-badge {
+        color: var(--warn-text);
+      }
+
+      .tun-status-msg {
+        margin: 0;
+        font-size: 0.84rem;
+        color: var(--text-primary);
+        overflow-wrap: anywhere;
+      }
+
+      .tun-assumptions {
+        margin: 0 0 var(--space-4);
+        padding: 10px 12px;
+        border-radius: var(--radius-md);
+        border: 1px solid var(--warn-border);
+        background: var(--warn-bg);
+        font-size: 0.8rem;
+        color: var(--text-primary);
+      }
+
+      .tun-assumptions code {
+        font-family: var(--font-mono);
+        font-size: 0.78rem;
+      }
+
+      .tun-kpis {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: var(--space-3);
+        margin-bottom: var(--space-4);
+      }
+
+      .tun-kpi {
+        padding: 12px 14px;
+        border-radius: var(--radius-md);
+        border: 1px solid var(--border-subtle);
+        background: var(--bg-input);
+        min-width: 0;
+      }
+
+      .tun-kpi-label {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+        font-size: 0.78rem;
+        color: var(--text-secondary);
+        margin-bottom: 4px;
+      }
+
+      .tun-kpi-key {
+        font-family: var(--font-mono);
+        font-size: 0.7rem;
+        color: var(--text-muted);
+      }
+
+      .tun-kpi-val {
+        font-family: var(--font-mono);
+        font-size: 1.32rem;
+        font-weight: 700;
+        color: var(--text-primary);
+        overflow-wrap: anywhere;
+      }
+
+      .tun-kpi-accent .tun-kpi-val {
+        color: var(--accent-cyan);
+      }
+
+      .tun-bar-wrap {
+        margin-bottom: var(--space-4);
+      }
+
+      .tun-bar-head {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        gap: var(--space-2);
+        font-size: 0.78rem;
+        color: var(--text-secondary);
+        margin-bottom: 6px;
+      }
+
+      .tun-bar {
+        display: flex;
+        height: 10px;
+        border-radius: var(--radius-full);
+        overflow: hidden;
+        background: var(--bg-input);
+        border: 1px solid var(--border-subtle);
+      }
+
+      .tun-seg-ordinary {
+        background: var(--accent-blue);
+      }
+
+      .tun-seg-read {
+        background: var(--accent-green);
+      }
+
+      .tun-seg-write {
+        background: var(--accent-orange);
+      }
+
+      .tun-legend {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        margin-top: 6px;
+        font-size: 0.75rem;
+        color: var(--text-secondary);
+      }
+
+      .tun-legend-item {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+      }
+
+      .tun-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+      }
+
+      .tun-output-head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--space-2);
+        margin-bottom: var(--space-2);
+      }
+
+      .tun-pre {
+        margin: 0;
+        padding: 12px 14px;
+        border-radius: var(--radius-md);
+        border: 1px solid var(--border-subtle);
+        background: var(--bg-input);
+        color: var(--text-primary);
+        font-family: var(--font-mono);
+        font-size: 0.8rem;
+        line-height: 1.55;
+        overflow-x: auto;
+        white-space: pre;
+      }
+
+      .tun-action-feedback {
+        min-height: 1.3em;
+        margin: var(--space-2) 0 0;
+        font-size: 0.8rem;
+        color: var(--accent-cyan);
+      }
+
+      .tun-ref {
+        margin-top: var(--space-6);
+        background: var(--bg-card);
+        border: 1px solid var(--border-subtle);
+        border-radius: var(--radius-lg);
+        padding: var(--space-5);
+      }
+
+      .tun-ref h2 {
+        margin: 0 0 var(--space-3);
+        font-size: 1.05rem;
+      }
+
+      .tun-table-wrap {
+        overflow-x: auto;
+      }
+
+      .tun-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.84rem;
+      }
+
+      .tun-table th,
+      .tun-table td {
+        text-align: left;
+        padding: 10px 12px;
+        border-bottom: 1px solid var(--border-subtle);
+        vertical-align: top;
+      }
+
+      .tun-table th {
+        color: var(--text-secondary);
+        font-weight: 600;
+        white-space: nowrap;
+      }
+
+      .tun-table code {
+        font-family: var(--font-mono);
+        font-size: 0.78rem;
+      }
+
+      .tun-boundary-note {
+        margin: var(--space-4) 0 0;
+        font-size: 0.82rem;
+        color: var(--text-secondary);
+      }
+
+      @media (max-width: 900px) {
+        .tun-grid {
+          grid-template-columns: minmax(0, 1fr);
+        }
+      }
+
+      @media (max-width: 600px) {
+        .tun-wrap {
+          padding: 44px 14px 120px;
+        }
+
+        .tun-panel,
+        .tun-ref {
+          padding: var(--space-4);
+        }
+
+        .tun-format-list {
+          grid-template-columns: minmax(0, 1fr);
+        }
+
+        .tun-kpis {
+          grid-template-columns: minmax(0, 1fr);
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+          transition-duration: 0.01ms !important;
+          animation-duration: 0.01ms !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="tun-wrap">
+      <header class="tun-head">
+        <h1>Token 用量口径核对台</h1>
+        <p class="tun-lead">
+          读取 OpenAI Responses、OpenAI Chat Completions 或 Anthropic Messages
+          的单次最终响应（或其中
+          <code>usage</code>
+          对象），按原生协议严格拆分普通输入、缓存读取、缓存写入、输出与读缓存命中率。遇到字段缺失、兼容层
+          <code>billing_usage</code>
+          或协议混用时直接标记待核，不静默猜零。
+        </p>
+        <div class="tun-pills" aria-label="边界说明">
+          <span class="tun-pill">完全本地计算 · 不上传数据</span>
+          <span class="tun-pill">零外部请求 · 可断网运行</span>
+          <span class="tun-pill">BigInt 精确整数计数</span>
+          <span class="tun-pill">仅核对 Token 口径 · 不含费率换算</span>
+        </div>
+      </header>
+
+      <div class="tun-grid">
+        <section class="tun-panel" aria-labelledby="inputHeading">
+          <div class="tun-panel-title">
+            <h2 id="inputHeading">1. 原生响应与协议口径</h2>
+          </div>
+
+          <fieldset class="tun-fieldset">
+            <legend>选择请求的原生接口协议</legend>
+            <div class="tun-format-list" role="radiogroup" aria-label="原生接口协议">
+              <label class="tun-format-option" data-format-card="responses" data-selected="true">
+                <input type="radio" name="usageFormat" value="responses" checked />
+                <span class="tun-format-name">OpenAI Responses</span>
+                <span class="tun-format-sub">input_tokens_details</span>
+              </label>
+              <label class="tun-format-option" data-format-card="chat" data-selected="false">
+                <input type="radio" name="usageFormat" value="chat" />
+                <span class="tun-format-name">OpenAI Chat</span>
+                <span class="tun-format-sub">prompt_tokens_details</span>
+              </label>
+              <label class="tun-format-option" data-format-card="messages" data-selected="false">
+                <input type="radio" name="usageFormat" value="messages" />
+                <span class="tun-format-name">Anthropic Messages</span>
+                <span class="tun-format-sub">cache_*_input_tokens</span>
+              </label>
+            </div>
+            <div class="tun-formula-bar" id="formulaBar">
+              普通输入 = input_tokens - cached_tokens - cache_write_tokens
+            </div>
+          </fieldset>
+
+          <div class="tun-samples">
+            <span class="tun-section-label">内置合成样例（9,036 输入 · 99.16% 读缓存命中）</span>
+            <div class="tun-btn-row">
+              <button
+                type="button"
+                class="tun-btn tun-btn-sample"
+                data-sample="responses"
+                aria-pressed="true"
+              >
+                Responses 样例
+              </button>
+              <button
+                type="button"
+                class="tun-btn tun-btn-sample"
+                data-sample="chat"
+                aria-pressed="false"
+              >
+                Chat 样例（缺写缓存）
+              </button>
+              <button
+                type="button"
+                class="tun-btn tun-btn-sample"
+                data-sample="messages"
+                aria-pressed="false"
+              >
+                Anthropic 样例
+              </button>
+            </div>
+          </div>
+
+          <label class="tun-check-box" id="assumeZeroWrap" for="assumeZeroCheck">
+            <input type="checkbox" id="assumeZeroCheck" />
+            <span>
+              <strong>确认缺失的可选缓存字段按 0 处理</strong>
+              <span class="tun-check-hint" id="assumeZeroHint">
+                仅对 OpenAI Chat 与 Anthropic Messages 的可选缓存字段生效，并在结果
+                <code>zeroAssumptions</code>
+                中记录；OpenAI Responses 缺失必需字段仍标待核。
+              </span>
+            </span>
+          </label>
+
+          <div class="tun-input-head">
+            <label class="tun-section-label" for="usageInput">单次响应或 usage JSON</label>
+            <div class="tun-btn-row">
+              <label class="tun-btn tun-file-label">
+                导入 JSON 文件
+                <input type="file" id="fileInput" accept=".json,application/json,text/plain" />
+              </label>
+              <button type="button" class="tun-btn" id="pasteBtn">粘贴</button>
+              <button type="button" class="tun-btn" id="clearBtn">清空</button>
+            </div>
+          </div>
+
+          <textarea
+            id="usageInput"
+            class="tun-textarea"
+            spellcheck="false"
+            placeholder='粘贴包含 "usage" 的完整单次响应 JSON，或直接粘贴 usage 对象…'
+          ></textarea>
+          <p class="tun-input-note" id="sampleNote">
+            提示：响应文本仅留在当前浏览器内存，不会写入 URL 或发送给任何外部服务。
+          </p>
+        </section>
+
+        <section class="tun-panel" aria-labelledby="resultHeading">
+          <div class="tun-panel-title">
+            <h2 id="resultHeading">2. 口径核对结果</h2>
+          </div>
+
+          <div
+            class="tun-status"
+            id="statusBox"
+            data-state="empty"
+            role="status"
+            aria-live="polite"
+          >
+            <div class="tun-status-head">
+              <span class="tun-badge" id="statusBadge">等待输入</span>
+              <span class="tun-kpi-key" id="statusFormatTag">responses</span>
+            </div>
+            <p class="tun-status-msg" id="statusMessage">请粘贴 JSON 或选择左侧合成样例。</p>
+          </div>
+
+          <div class="tun-assumptions" id="assumptionsBox" hidden></div>
+
+          <div class="tun-kpis" aria-label="标准化 Token 统计">
+            <div class="tun-kpi">
+              <div class="tun-kpi-label">
+                <span>总输入</span>
+                <span class="tun-kpi-key">totalInputTokens</span>
+              </div>
+              <div class="tun-kpi-val" id="kpiTotalInput">—</div>
+            </div>
+            <div class="tun-kpi tun-kpi-accent">
+              <div class="tun-kpi-label">
+                <span>读缓存命中率</span>
+                <span class="tun-kpi-key">cacheReadRate</span>
+              </div>
+              <div class="tun-kpi-val" id="kpiCacheRate">—</div>
+            </div>
+            <div class="tun-kpi">
+              <div class="tun-kpi-label">
+                <span>普通输入</span>
+                <span class="tun-kpi-key">ordinaryInputTokens</span>
+              </div>
+              <div class="tun-kpi-val" id="kpiOrdinaryInput">—</div>
+            </div>
+            <div class="tun-kpi">
+              <div class="tun-kpi-label">
+                <span>缓存读取</span>
+                <span class="tun-kpi-key">cacheReadTokens</span>
+              </div>
+              <div class="tun-kpi-val" id="kpiCacheRead">—</div>
+            </div>
+            <div class="tun-kpi">
+              <div class="tun-kpi-label">
+                <span>缓存写入</span>
+                <span class="tun-kpi-key">cacheWriteTokens</span>
+              </div>
+              <div class="tun-kpi-val" id="kpiCacheWrite">—</div>
+            </div>
+            <div class="tun-kpi">
+              <div class="tun-kpi-label">
+                <span>输出</span>
+                <span class="tun-kpi-key">outputTokens</span>
+              </div>
+              <div class="tun-kpi-val" id="kpiOutput">—</div>
+            </div>
+          </div>
+
+          <div class="tun-bar-wrap" id="ratioWrap">
+            <div class="tun-bar-head">
+              <span>总输入构成占比</span>
+              <span id="ratioSummary">—</span>
+            </div>
+            <div class="tun-bar" aria-hidden="true">
+              <div class="tun-seg-ordinary" id="segOrdinary" style="width: 0%"></div>
+              <div class="tun-seg-read" id="segRead" style="width: 0%"></div>
+              <div class="tun-seg-write" id="segWrite" style="width: 0%"></div>
+            </div>
+            <div class="tun-legend">
+              <span class="tun-legend-item">
+                <span class="tun-dot tun-seg-ordinary"></span>
+                普通输入
+              </span>
+              <span class="tun-legend-item">
+                <span class="tun-dot tun-seg-read"></span>
+                缓存读取
+              </span>
+              <span class="tun-legend-item">
+                <span class="tun-dot tun-seg-write"></span>
+                缓存写入
+              </span>
+            </div>
+          </div>
+
+          <div class="tun-output-head">
+            <span class="tun-section-label">标准化 JSON（供复算与对账）</span>
+            <div class="tun-btn-row">
+              <button type="button" class="tun-btn tun-btn-primary" id="copyJsonBtn" disabled>
+                复制 JSON
+              </button>
+              <button type="button" class="tun-btn" id="downloadJsonBtn" disabled>下载 JSON</button>
+            </div>
+          </div>
+
+          <pre class="tun-pre" id="jsonOutput" aria-label="标准化 JSON 输出">{}</pre>
+          <p class="tun-action-feedback" id="actionFeedback" role="status" aria-live="polite"></p>
+        </section>
+      </div>
+
+      <section class="tun-ref" aria-labelledby="refHeading">
+        <h2 id="refHeading">三大原生协议口径说明</h2>
+        <div class="tun-table-wrap">
+          <table class="tun-table">
+            <thead>
+              <tr>
+                <th>原生协议</th>
+                <th>输入基数</th>
+                <th>缓存字段与缺失策略</th>
+                <th>输出口径</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>OpenAI Responses</strong></td>
+                <td>
+                  <code>input_tokens</code>
+                  包含普通输入与缓存读写，通过扣除得出普通输入
+                </td>
+                <td>
+                  <code>input_tokens_details.cached_tokens</code>
+                  /
+                  <code>cache_write_tokens</code>
+                  ；任一缺失即标
+                  <strong>待核</strong>
+                </td>
+                <td>
+                  <code>output_tokens</code>
+                  （
+                  <code>reasoning_tokens</code>
+                  不重复叠加）
+                </td>
+              </tr>
+              <tr>
+                <td><strong>OpenAI Chat Completions</strong></td>
+                <td>
+                  <code>prompt_tokens</code>
+                  包含普通输入与缓存读写，通过扣除得出普通输入
+                </td>
+                <td>
+                  <code>prompt_tokens_details.cached_tokens</code>
+                  /
+                  <code>cache_write_tokens</code>
+                  ；缺失默认待核，显式确认后可按 0 补齐并记录
+                </td>
+                <td>
+                  <code>completion_tokens</code>
+                  （输出明细不重复叠加）
+                </td>
+              </tr>
+              <tr>
+                <td><strong>Anthropic Messages</strong></td>
+                <td>
+                  <code>input_tokens</code>
+                  仅表示普通输入，与缓存读写相加才得总输入
+                </td>
+                <td>
+                  <code>cache_read_input_tokens</code>
+                  /
+                  <code>cache_creation_input_tokens</code>
+                  ；
+                  <code>null</code>
+                  与明确
+                  <code>0</code>
+                  区分处理，缺项需显式确认补零
+                </td>
+                <td><code>output_tokens</code></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="tun-boundary-note">
+          边界说明：本工具仅核对单次原生 API 响应中的 Token
+          计数口径，不包含各家动态价格表、折扣阶梯或网关折算规则；检测到
+          <code>billing_usage</code>
+          或互斥协议字段时会立即拒绝并标为待核，请先核实网关转换链路。
+        </p>
+      </section>
+    </main>
+
+    <script src="../../assets/js/token-usage-normalizer.js"></script>
+    <script>
+      (function () {
+        "use strict";
+
+        var api = window.TokenUsageNormalizer;
+        if (!api) return;
+
+        var formatInputs = Array.prototype.slice.call(
+          document.querySelectorAll('input[name="usageFormat"]')
+        );
+        var formatCards = Array.prototype.slice.call(
+          document.querySelectorAll("[data-format-card]")
+        );
+        var sampleButtons = Array.prototype.slice.call(document.querySelectorAll("[data-sample]"));
+
+        var formulaBar = document.getElementById("formulaBar");
+        var assumeZeroWrap = document.getElementById("assumeZeroWrap");
+        var assumeZeroCheck = document.getElementById("assumeZeroCheck");
+        var usageInput = document.getElementById("usageInput");
+        var fileInput = document.getElementById("fileInput");
+        var pasteBtn = document.getElementById("pasteBtn");
+        var clearBtn = document.getElementById("clearBtn");
+        var sampleNote = document.getElementById("sampleNote");
+
+        var statusBox = document.getElementById("statusBox");
+        var statusBadge = document.getElementById("statusBadge");
+        var statusFormatTag = document.getElementById("statusFormatTag");
+        var statusMessage = document.getElementById("statusMessage");
+        var assumptionsBox = document.getElementById("assumptionsBox");
+
+        var kpiTotalInput = document.getElementById("kpiTotalInput");
+        var kpiCacheRate = document.getElementById("kpiCacheRate");
+        var kpiOrdinaryInput = document.getElementById("kpiOrdinaryInput");
+        var kpiCacheRead = document.getElementById("kpiCacheRead");
+        var kpiCacheWrite = document.getElementById("kpiCacheWrite");
+        var kpiOutput = document.getElementById("kpiOutput");
+
+        var ratioSummary = document.getElementById("ratioSummary");
+        var segOrdinary = document.getElementById("segOrdinary");
+        var segRead = document.getElementById("segRead");
+        var segWrite = document.getElementById("segWrite");
+
+        var jsonOutput = document.getElementById("jsonOutput");
+        var copyJsonBtn = document.getElementById("copyJsonBtn");
+        var downloadJsonBtn = document.getElementById("downloadJsonBtn");
+        var actionFeedback = document.getElementById("actionFeedback");
+
+        var activeSampleKey = "responses";
+        var latestJsonText = "";
+        var feedbackTimer = null;
+
+        function getSelectedFormat() {
+          for (var i = 0; i < formatInputs.length; i++) {
+            if (formatInputs[i].checked) return formatInputs[i].value;
+          }
+          return "responses";
+        }
+
+        function setSelectedFormat(formatName) {
+          formatInputs.forEach(function (input) {
+            input.checked = input.value === formatName;
+          });
+          formatCards.forEach(function (card) {
+            card.setAttribute(
+              "data-selected",
+              card.getAttribute("data-format-card") === formatName ? "true" : "false"
+            );
+          });
+          var info = api.FORMATS[formatName];
+          if (info) {
+            formulaBar.textContent = info.formula;
+          }
+        }
+
+        function syncSampleButtons() {
+          sampleButtons.forEach(function (btn) {
+            var isCurrent = btn.getAttribute("data-sample") === activeSampleKey;
+            btn.setAttribute("aria-pressed", isCurrent ? "true" : "false");
+          });
+        }
+
+        function setFeedback(text) {
+          actionFeedback.textContent = text;
+          if (feedbackTimer) clearTimeout(feedbackTimer);
+          if (text) {
+            feedbackTimer = setTimeout(function () {
+              actionFeedback.textContent = "";
+            }, 3000);
+          }
+        }
+
+        function sharePercent(partStr, totalStr) {
+          var total = BigInt(totalStr);
+          if (total === 0n) return 0;
+          var part = BigInt(partStr);
+          return Number((part * 10000n + total / 2n) / total) / 100;
+        }
+
+        function clearMetrics() {
+          kpiTotalInput.textContent = "—";
+          kpiCacheRate.textContent = "—";
+          kpiOrdinaryInput.textContent = "—";
+          kpiCacheRead.textContent = "—";
+          kpiCacheWrite.textContent = "—";
+          kpiOutput.textContent = "—";
+          ratioSummary.textContent = "—";
+          segOrdinary.style.width = "0%";
+          segRead.style.width = "0%";
+          segWrite.style.width = "0%";
+        }
+
+        function render() {
+          var formatName = getSelectedFormat();
+          var assumeZero = assumeZeroCheck.checked;
+          var info = api.FORMATS[formatName];
+
+          statusFormatTag.textContent = info ? info.label : formatName;
+          formatCards.forEach(function (card) {
+            card.setAttribute(
+              "data-selected",
+              card.getAttribute("data-format-card") === formatName ? "true" : "false"
+            );
+          });
+          if (info) {
+            formulaBar.textContent = info.formula;
+          }
+
+          var report = api.analyzeUsageText(usageInput.value, formatName, {
+            assumeMissingCacheZero: assumeZero
+          });
+
+          statusBox.setAttribute("data-state", report.status);
+          assumeZeroWrap.setAttribute(
+            "data-highlight",
+            report.canConfirmZeroAssumption ? "true" : "false"
+          );
+
+          if (!report.ok) {
+            clearMetrics();
+            assumptionsBox.hidden = true;
+            assumptionsBox.textContent = "";
+            latestJsonText = "";
+            copyJsonBtn.disabled = true;
+            downloadJsonBtn.disabled = true;
+
+            if (report.status === "empty") {
+              statusBadge.textContent = "等待输入";
+              statusMessage.textContent = report.reason;
+              jsonOutput.textContent = "{}";
+            } else {
+              statusBadge.textContent = "待核（需要确认原始字段）";
+              statusMessage.textContent = report.reason;
+              jsonOutput.textContent = JSON.stringify(
+                {
+                  status: "pending_review",
+                  format: formatName,
+                  reason: report.reason
+                },
+                null,
+                2
+              );
+            }
+            return;
+          }
+
+          var r = report.result;
+          statusBadge.textContent = "口径已核对";
+          statusMessage.textContent =
+            r.zeroAssumptions.length > 0
+              ? "已完成核对（包含已确认的缺失可选缓存字段按 0 补齐假设）。"
+              : "所有字段符合所选原生协议口径，可直接导出供复算。";
+
+          if (r.zeroAssumptions.length > 0) {
+            assumptionsBox.hidden = false;
+            assumptionsBox.textContent =
+              "已按 0 补齐的可选缓存字段：" + r.zeroAssumptions.join("、");
+          } else {
+            assumptionsBox.hidden = true;
+            assumptionsBox.textContent = "";
+          }
+
+          kpiTotalInput.textContent = api.formatGrouping(r.totalInputTokens);
+          kpiCacheRate.textContent = r.cacheReadRate === null ? "—（总输入为 0）" : r.cacheReadRate;
+          kpiOrdinaryInput.textContent = api.formatGrouping(r.ordinaryInputTokens);
+          kpiCacheRead.textContent = api.formatGrouping(r.cacheReadTokens);
+          kpiCacheWrite.textContent = api.formatGrouping(r.cacheWriteTokens);
+          kpiOutput.textContent = api.formatGrouping(r.outputTokens);
+
+          var pOrd = sharePercent(r.ordinaryInputTokens, r.totalInputTokens);
+          var pRead = sharePercent(r.cacheReadTokens, r.totalInputTokens);
+          var pWrite = sharePercent(r.cacheWriteTokens, r.totalInputTokens);
+          segOrdinary.style.width = pOrd + "%";
+          segRead.style.width = pRead + "%";
+          segWrite.style.width = pWrite + "%";
+          ratioSummary.textContent =
+            r.totalInputTokens === "0"
+              ? "总输入为 0"
+              : "普通 " +
+                pOrd.toFixed(2) +
+                "% · 读缓存 " +
+                pRead.toFixed(2) +
+                "% · 写缓存 " +
+                pWrite.toFixed(2) +
+                "%";
+
+          latestJsonText = JSON.stringify(r, null, 2);
+          jsonOutput.textContent = latestJsonText;
+          copyJsonBtn.disabled = false;
+          downloadJsonBtn.disabled = false;
+        }
+
+        function loadSample(sampleKey) {
+          var sample = api.SYNTHETIC_SAMPLES[sampleKey];
+          if (!sample) return;
+          activeSampleKey = sampleKey;
+          setSelectedFormat(sample.format);
+          assumeZeroCheck.checked = Boolean(sample.assumeMissingCacheZero);
+          usageInput.value = JSON.stringify(sample.payload, null, 2);
+          sampleNote.textContent = sample.note;
+          syncSampleButtons();
+          render();
+        }
+
+        function copyLatestJson() {
+          if (!latestJsonText) return;
+          var ok = function () {
+            setFeedback("已复制标准化 JSON 到剪贴板");
+          };
+          var fail = function () {
+            setFeedback("复制失败，请手动选中上方 JSON 复制");
+          };
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(latestJsonText).then(ok).catch(fail);
+            return;
+          }
+          var area = document.createElement("textarea");
+          area.value = latestJsonText;
+          area.setAttribute("readonly", "");
+          area.style.position = "fixed";
+          area.style.left = "-9999px";
+          document.body.appendChild(area);
+          area.select();
+          try {
+            document.execCommand("copy");
+            ok();
+          } catch (err) {
+            fail();
+          }
+          area.remove();
+        }
+
+        function downloadLatestJson() {
+          if (!latestJsonText) return;
+          var formatName = getSelectedFormat();
+          var blob = new Blob([latestJsonText + "\n"], {
+            type: "application/json;charset=utf-8"
+          });
+          var url = URL.createObjectURL(blob);
+          var link = document.createElement("a");
+          link.href = url;
+          link.download = "token-usage-" + formatName + ".json";
+          document.body.appendChild(link);
+          link.click();
+          link.remove();
+          setTimeout(function () {
+            URL.revokeObjectURL(url);
+          }, 1000);
+          setFeedback("已开始下载 token-usage-" + formatName + ".json");
+        }
+
+        formatInputs.forEach(function (input) {
+          input.addEventListener("change", function () {
+            activeSampleKey = "";
+            syncSampleButtons();
+            render();
+          });
+        });
+
+        sampleButtons.forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            loadSample(btn.getAttribute("data-sample"));
+            setFeedback("已加载合成样例");
+          });
+        });
+
+        assumeZeroCheck.addEventListener("change", render);
+
+        usageInput.addEventListener("input", function () {
+          activeSampleKey = "";
+          syncSampleButtons();
+          sampleNote.textContent =
+            "提示：响应文本仅留在当前浏览器内存，不会写入 URL 或发送给任何外部服务。";
+          render();
+        });
+
+        fileInput.addEventListener("change", function () {
+          var file = fileInput.files && fileInput.files[0];
+          if (!file) return;
+          var reader = new FileReader();
+          reader.onload = function () {
+            activeSampleKey = "";
+            syncSampleButtons();
+            usageInput.value = String(reader.result || "");
+            sampleNote.textContent = "已从本地文件读取：" + file.name;
+            render();
+            setFeedback("已载入本地 JSON 文件");
+          };
+          reader.onerror = function () {
+            setFeedback("读取文件失败，请确认文件为 UTF-8 JSON 文本");
+          };
+          reader.readAsText(file);
+          fileInput.value = "";
+        });
+
+        pasteBtn.addEventListener("click", function () {
+          if (!navigator.clipboard || !navigator.clipboard.readText) {
+            setFeedback("当前浏览器不支持按钮读取剪贴板，请在输入框中直接按 Ctrl/Cmd+V 粘贴");
+            usageInput.focus();
+            return;
+          }
+          navigator.clipboard
+            .readText()
+            .then(function (text) {
+              activeSampleKey = "";
+              syncSampleButtons();
+              usageInput.value = text;
+              render();
+              setFeedback("已从剪贴板粘贴内容");
+            })
+            .catch(function () {
+              setFeedback("无法读取剪贴板权限，请在输入框中直接粘贴");
+              usageInput.focus();
+            });
+        });
+
+        clearBtn.addEventListener("click", function () {
+          activeSampleKey = "";
+          syncSampleButtons();
+          usageInput.value = "";
+          assumeZeroCheck.checked = false;
+          sampleNote.textContent =
+            "提示：响应文本仅留在当前浏览器内存，不会写入 URL 或发送给任何外部服务。";
+          render();
+          setFeedback("已清空输入");
+        });
+
+        copyJsonBtn.addEventListener("click", copyLatestJson);
+        downloadJsonBtn.addEventListener("click", downloadLatestJson);
+
+        loadSample("responses");
+      })();
+    </script>
+    <script src="../../assets/js/tool-chrome.js"></script>
+  </body>
+</html>

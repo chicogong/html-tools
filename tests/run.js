@@ -17,6 +17,7 @@ const TEST_FILES = [
   'assets.test.js',
   'standalone-export.test.js',
   'recent-tools.test.js',
+  'token-usage-normalizer.test.js',
   'release-notes.test.js'
 ];
 

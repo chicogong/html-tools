@@ -8,7 +8,6 @@
 [![Tools](https://img.shields.io/badge/Tools-1092+-blue.svg)](https://tools.realtime-ai.chat)
 [![Lint](https://github.com/chicogong/html-tools/actions/workflows/lint.yml/badge.svg)](https://github.com/chicogong/html-tools/actions/workflows/lint.yml)
 [![Deploy](https://github.com/chicogong/html-tools/actions/workflows/deploy.yml/badge.svg)](https://github.com/chicogong/html-tools/actions/workflows/deploy.yml)
-[![Vercel](https://img.shields.io/badge/Vercel-deployed-black?logo=vercel)](https://html-tools-jade.vercel.app)
 [![Cloudflare](https://img.shields.io/badge/Cloudflare-deployed-orange?logo=cloudflare)](https://htmltools-bkt.pages.dev)
 
 [![GitHub stars](https://img.shields.io/github/stars/chicogong/html-tools?style=social)](https://github.com/chicogong/html-tools/stargazers)
@@ -657,7 +656,7 @@ git push origin feature/new-tool
 
 - **Quality**: 每次 PR 自动运行构建、测试、HTMLHint、Stylelint、ESLint 与 Prettier 检查
 - **Tools Sync Check**: CI 检查 tools.json 与 index.html 是否同步
-- **Deploy**: 推送到 master 会触发 GitHub Pages 与 Cloudflare Pages
+- **Deploy**: 推送到 main 会触发 GitHub Pages 与 Cloudflare Pages
 - **Release**: Release 使用手动工作流并校验既有 tag、版本、制品与安全门
 - **Dependabot**: 自动检查依赖更新
 

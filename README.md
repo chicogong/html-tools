@@ -5,10 +5,9 @@
 <div align="center">
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![Tools](https://img.shields.io/badge/Tools-1091+-blue.svg)](https://tools.realtime-ai.chat)
+[![Tools](https://img.shields.io/badge/Tools-1092+-blue.svg)](https://tools.realtime-ai.chat)
 [![Lint](https://github.com/chicogong/html-tools/actions/workflows/lint.yml/badge.svg)](https://github.com/chicogong/html-tools/actions/workflows/lint.yml)
 [![Deploy](https://github.com/chicogong/html-tools/actions/workflows/deploy.yml/badge.svg)](https://github.com/chicogong/html-tools/actions/workflows/deploy.yml)
-[![Vercel](https://img.shields.io/badge/Vercel-deployed-black?logo=vercel)](https://html-tools-jade.vercel.app)
 [![Cloudflare](https://img.shields.io/badge/Cloudflare-deployed-orange?logo=cloudflare)](https://htmltools-bkt.pages.dev)
 
 [![GitHub stars](https://img.shields.io/github/stars/chicogong/html-tools?style=social)](https://github.com/chicogong/html-tools/stargazers)
@@ -16,13 +15,13 @@
 [![GitHub issues](https://img.shields.io/github/issues/chicogong/html-tools)](https://github.com/chicogong/html-tools/issues)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](https://github.com/chicogong/html-tools/pulls)
 
-### 🚀 1091+ 纯前端在线工具集
+### 🚀 1092+ 纯前端在线工具集
 
 **静态优先 · 本地优先 · 网络边界透明 · 可导出独立 HTML**
 
 一个完全开源的浏览器端工具集。站点无需注册、无广告，也不接入第一方分析脚本；具体工具是否访问网络、能否完全离线，取决于该工具的功能和依赖。
 
-[**🌐 立即体验**](https://tools.realtime-ai.chat) | [工具列表](#工具列表-1091-个) | [贡献指南](#贡献指南) | [添加新工具](#添加新工具)
+[**🌐 立即体验**](https://tools.realtime-ai.chat) | [工具列表](#工具列表-1092-个) | [贡献指南](#贡献指南) | [添加新工具](#添加新工具)
 
 </div>
 
@@ -97,7 +96,7 @@ WebUtils 以静态 HTML 为主，不要求用户账户或统一后端。多数�
 </tr>
 </table>
 
-[**查看全部 1091+ 个工具 ↓**](#工具列表-1091-个)
+[**查看全部 1092+ 个工具 ↓**](#工具列表-1092-个)
 
 ---
 
@@ -111,7 +110,7 @@ WebUtils 以静态 HTML 为主，不要求用户账户或统一后端。多数�
 | GitHub Pages      | https://chicogong.github.io/html-tools/ | ✅ 持续部署 |
 | Cloudflare Pages  | https://htmltools-bkt.pages.dev         | ✅ 持续部署 |
 
-## 工具列表 (1091 个)
+## 工具列表 (1092 个)
 
 ### 开发工具 (61 个)
 
@@ -657,7 +656,7 @@ git push origin feature/new-tool
 
 - **Quality**: 每次 PR 自动运行构建、测试、HTMLHint、Stylelint、ESLint 与 Prettier 检查
 - **Tools Sync Check**: CI 检查 tools.json 与 index.html 是否同步
-- **Deploy**: 推送到 master 会触发 GitHub Pages 与 Cloudflare Pages
+- **Deploy**: 推送到 main 会触发 GitHub Pages 与 Cloudflare Pages
 - **Release**: Release 使用手动工作流并校验既有 tag、版本、制品与安全门
 - **Dependabot**: 自动检查依赖更新
 

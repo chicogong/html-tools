@@ -900,6 +900,10 @@ WebUtils 提供开发者日常工作中常用的各类工具：JSON/YAML/XML 格
 - [完整工具列表](${SITE_URL}/): 首页查看全部 ${toolCount}+ 工具
 - [作者主页 (Chico Gong)](https://chico.aimake.cc/): 独立开发者主页、个人简介与项目总览
 - [产品矩阵 (Products Hub)](https://products.aimake.cc/): Aimake 与 Chicogong 公开产品目录
+- [AI done](https://aidone.cc/): 个人 AI 工作台与智能体协同执行系统
+- [Aimake Studio](https://aimake.cc/): 本地优先的多模态内容创作工坊
+- [《图解 Agent 系统》](https://books.aimake.cc/): 免费开源的工业级 Agent 架构图解与交互实验台
+- [Voice AI Radar](https://realtime-ai.chat/): 实时语音 AI 生态雷达与精选导航
 - [工程博客 (Blog)](https://blog.aimake.cc/): AI 工程、语音与知识系统技术深文
 `;
 

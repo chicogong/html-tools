@@ -170,6 +170,8 @@ function toggleFavorite(url, btn, event) {
 
 // ==================== 渲染分类按钮 ====================
 function renderCategories() {
+  // HTML 中已预置分类按钮（用于避免布局偏移），这里清空后重新渲染并绑定事件
+  categoriesContainer.replaceChildren();
   const categoryCounts = {};
   TOOLS.forEach((tool) => {
     categoryCounts[tool.category] = (categoryCounts[tool.category] || 0) + 1;
@@ -188,6 +190,25 @@ function renderCategories() {
   document.getElementById('category-count').textContent = activeCategories.length - 2; // Exclude 'all' and 'favorites'
 
   activeCategories.forEach((cat) => {
+    if (cat.id === 'favorites') {
+      // 「最近」按钮由 recent-tools.js 负责，这里先按它的结构预置，避免稍后插入时挤动其他分类按钮
+      const recentBtn = document.createElement('button');
+      recentBtn.className = 'category-btn';
+      recentBtn.dataset.category = 'recent';
+      const recentIcon = document.createElement('span');
+      recentIcon.className = 'cat-icon';
+      recentIcon.textContent = '🕐';
+      recentBtn.appendChild(recentIcon);
+      const recentLabel = document.createElement('span');
+      recentLabel.textContent = '最近';
+      recentBtn.appendChild(recentLabel);
+      const recentCount = document.createElement('span');
+      recentCount.className = 'cat-count';
+      recentCount.hidden = true;
+      recentBtn.appendChild(recentCount);
+      categoriesContainer.appendChild(recentBtn);
+    }
+
     const btn = document.createElement('button');
     btn.className = 'category-btn' + (cat.id === currentCategory ? ' active' : '');
     btn.dataset.category = cat.id;
@@ -374,6 +395,35 @@ const SYNONYMS = {
   qr: ['二维码', 'qrcode'],
   二维码: ['qr', 'qrcode']
 };
+
+// 拼音转换库按需加载：首页初始加载不再下载 pinyin-pro，用户聚焦或输入搜索框时才加载
+let pinyinProLoader = null;
+function loadPinyinPro() {
+  if (typeof pinyinPro !== 'undefined' && pinyinPro.pinyin) {
+    return Promise.resolve();
+  }
+  if (!pinyinProLoader) {
+    pinyinProLoader = new Promise((resolve) => {
+      const script = document.createElement('script');
+      script.src = 'https://cdn.jsdelivr.net/npm/pinyin-pro@3/dist/index.js';
+      script.async = true;
+      script.onload = () => {
+        resolve();
+        // 加载完成时如果搜索框已有内容，重新过滤以启用拼音匹配
+        if (searchInput.value.trim()) {
+          filterTools();
+        }
+      };
+      script.onerror = () => {
+        // 加载失败时保留原有的非拼音降级匹配，并允许下次重试
+        pinyinProLoader = null;
+        resolve();
+      };
+      document.head.appendChild(script);
+    });
+  }
+  return pinyinProLoader;
+}
 
 // 获取中文拼音 - 使用 pinyin-pro 库
 function getPinyin(str) {
@@ -723,6 +773,8 @@ function filterTools() {
 
 // ==================== 事件绑定 ====================
 searchInput.addEventListener('input', filterTools);
+searchInput.addEventListener('focus', loadPinyinPro, { once: true });
+searchInput.addEventListener('input', loadPinyinPro);
 
 window.addEventListener('popstate', () => {
   setCategory(getCategoryFromUrl());
@@ -799,6 +851,8 @@ currentCategory = getCategoryFromUrl();
 updateToolRenderOrder();
 renderCategories();
 renderTools();
+// 首屏卡片已插入，取消预留高度，避免筛选后结果很少时留下大块空白
+toolsGrid.style.minHeight = '0';
 if (currentCategory !== 'all') {
   filterTools();
 }

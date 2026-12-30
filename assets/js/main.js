@@ -107,18 +107,56 @@ function ensureFullCatalog() {
   return fullCatalogPromise;
 }
 
+function syncAllToolsViewAfterCatalogLoad(appendNextPage = false) {
+  const previousRendered = renderedMatchedCount;
+  const previousUrls = Array.from(toolsGrid.querySelectorAll('.tool-card'), (el) => el.dataset.url);
+  const nextOrder = toolRenderOrder.slice();
+  const prefixChanged =
+    previousUrls.length !== previousRendered ||
+    previousUrls.some((url, idx) => {
+      const tool = TOOLS[nextOrder[idx]];
+      return !tool || tool.url !== url;
+    });
+
+  currentMatchedIndices = nextOrder;
+
+  if (prefixChanged || previousRendered < Math.min(PAGE_SIZE, currentMatchedIndices.length)) {
+    const targetCount = Math.min(
+      appendNextPage ? previousRendered + PAGE_SIZE : Math.max(previousRendered, PAGE_SIZE),
+      currentMatchedIndices.length
+    );
+    toolsGrid.replaceChildren();
+    renderedMatchedCount = 0;
+    if (targetCount > 0) {
+      const fragment = document.createDocumentFragment();
+      for (let i = 0; i < targetCount; i++) {
+        const toolIndex = currentMatchedIndices[i];
+        const tool = TOOLS[toolIndex];
+        if (tool) {
+          fragment.appendChild(createToolCard(tool, toolIndex, i % PAGE_SIZE));
+        }
+      }
+      toolsGrid.appendChild(fragment);
+      renderedMatchedCount = targetCount;
+    }
+    updateLoadMoreUI();
+    return;
+  }
+
+  if (appendNextPage) {
+    renderMatchedSlice(false);
+  } else {
+    updateLoadMoreUI();
+  }
+}
+
 function scheduleIdleCatalogLoad() {
   if (fullCatalogLoaded) return;
   const trigger = () => {
     ensureFullCatalog().then(() => {
-      // 全量目录就绪后刷新计数与当前视图（不打断用户当前滚动位置）
+      // 全量目录就绪后刷新计数与当前视图（仅在前缀顺序变化或首屏未满时重绘，避免遗漏收藏或重复卡片）
       if (currentCategory === 'all' && !searchInput.value.trim()) {
-        const previousRendered = renderedMatchedCount;
-        currentMatchedIndices = toolRenderOrder.slice();
-        updateLoadMoreUI();
-        if (previousRendered < Math.min(PAGE_SIZE, currentMatchedIndices.length)) {
-          renderMatchedSlice(true);
-        }
+        syncAllToolsViewAfterCatalogLoad(false);
       } else if (currentCategory !== 'recent') {
         filterTools();
       }
@@ -413,6 +451,7 @@ function createToolCard(tool, index, positionInBatch) {
   card.dataset.category = tool.category;
   card.dataset.keywords = tool.keywords;
   card.dataset.index = index;
+  card.dataset.url = tool.url;
   if (positionInBatch < 16) {
     card.style.animationDelay = positionInBatch * 0.015 + 's';
   }
@@ -488,9 +527,10 @@ function getOrCreateLoadMoreContainer() {
       if (!fullCatalogLoaded) {
         ensureFullCatalog().then(() => {
           if (currentCategory === 'all' && !searchInput.value.trim()) {
-            currentMatchedIndices = toolRenderOrder.slice();
+            syncAllToolsViewAfterCatalogLoad(true);
+          } else {
+            renderMatchedSlice(false);
           }
-          renderMatchedSlice(false);
         });
       } else {
         renderMatchedSlice(false);
@@ -539,9 +579,10 @@ function updateLoadMoreUI() {
           if (!fullCatalogLoaded) {
             ensureFullCatalog().then(() => {
               if (currentCategory === 'all' && !searchInput.value.trim()) {
-                currentMatchedIndices = toolRenderOrder.slice();
+                syncAllToolsViewAfterCatalogLoad(true);
+              } else {
+                renderMatchedSlice(false);
               }
-              renderMatchedSlice(false);
             });
           } else {
             renderMatchedSlice(false);

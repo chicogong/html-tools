@@ -75,6 +75,20 @@ test('index.html 无不存在的 icon-192x192.png 引用且已精简字体与体
     'index.html 不应 preload Google Fonts 样式表'
   );
   assert(indexHtml.length < 60000, `index.html 应小于 60KB，当前 ${indexHtml.length} bytes`);
+  assert(
+    indexHtml.includes('tools/dev/json-formatter.html'),
+    'index.html 首屏 48 个内联工具应包含高频核心工具 JSON 格式化'
+  );
+  const top48All = catalog.slice(0, 48).map((t) => t.url);
+  assert(
+    top48All.includes('tools/dev/json-formatter.html'),
+    'tools-catalog.json 前 48 项应包含 JSON 格式化'
+  );
+  const top48Dev = catalog
+    .filter((t) => t.category === 'dev')
+    .slice(0, 48)
+    .map((t) => t.url);
+  assert(top48Dev.includes('tools/dev/json-formatter.html'), 'dev 分类前 48 项应包含 JSON 格式化');
 });
 
 test('汉字转拼音页按需加载 pinyin-pro 且拼音/二维码页无重复 Google Fonts', () => {

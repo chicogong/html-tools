@@ -541,11 +541,15 @@ function main() {
           category: tool.category,
           icon: tool.icon || '🔧',
           url: tool.path,
-          keywords: tool.keywords || ''
+          keywords: tool.keywords || '',
+          pop: Number.isFinite(tool.popularity) ? tool.popularity : 0
         });
       }
     }
   }
+
+  // 按热门度（popularity）稳定降序排列，确保首页首屏 48 张与各分类首页优先展示高频常用工具（如 JSON 格式化）
+  orderedTools.sort((a, b) => (b.pop || 0) - (a.pop || 0));
 
   // 写入外部可缓存目录 JSON，消除 index.html ~358KB 内联脚本长任务
   fs.mkdirSync(path.dirname(TOOLS_CATALOG_JSON), { recursive: true });
@@ -557,7 +561,7 @@ function main() {
     fs.writeFileSync(TOOLS_CATALOG_JSON, catalogJson);
   }
 
-  // 首页仅内联首屏前 INITIAL_TOOLS_LIMIT 个工具，其余由 main.js 空闲/按需拉取
+  // 首页仅内联首屏前 INITIAL_TOOLS_LIMIT 个热门工具，其余由 main.js 空闲/按需拉取
   const initialTools = orderedTools.slice(0, INITIAL_TOOLS_LIMIT);
   const toolsLines = initialTools.map((tool) =>
     toolToJsLine({
@@ -566,7 +570,8 @@ function main() {
       category: tool.category,
       icon: tool.icon,
       path: tool.url,
-      keywords: tool.keywords
+      keywords: tool.keywords,
+      popularity: tool.pop
     })
   );
 

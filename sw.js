@@ -1,11 +1,10 @@
 // Service Worker for WebUtils PWA
-const CACHE_NAME = 'webutils-v4';
+const CACHE_NAME = 'webutils-v5';
 const OFFLINE_URL = './offline.html';
 
 // Assets to cache immediately on install
 const PRECACHE_ASSETS = [
   './',
-  './index.html',
   './offline.html',
   './favicon.svg',
   './favicon-32x32.png',
@@ -16,7 +15,8 @@ const PRECACHE_ASSETS = [
   './assets/js/main.js',
   './assets/css/tool-base.css',
   './assets/js/tool-chrome.js',
-  './assets/js/recent-tools.js'
+  './assets/js/recent-tools.js',
+  './assets/js/html-sanitizer.js'
 ];
 
 // Install event - precache core assets
@@ -105,7 +105,31 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // For other assets (JS, CSS, images) - Cache first strategy
+  // For same-origin JS, CSS, and JSON catalog - Network first strategy
+  if (
+    request.destination === 'script' ||
+    request.destination === 'style' ||
+    url.pathname.endsWith('.js') ||
+    url.pathname.endsWith('.css') ||
+    url.pathname.endsWith('.json')
+  ) {
+    event.respondWith(
+      fetch(request)
+        .then((response) => {
+          if (response.ok) {
+            const responseClone = response.clone();
+            caches.open(CACHE_NAME).then((cache) => {
+              cache.put(request, responseClone);
+            });
+          }
+          return response;
+        })
+        .catch(() => caches.match(request))
+    );
+    return;
+  }
+
+  // For other assets (images, fonts) - Cache first strategy
   event.respondWith(
     caches.match(request).then((cachedResponse) => {
       if (cachedResponse) {

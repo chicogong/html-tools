@@ -26,28 +26,37 @@ test('公开 URL 规则覆盖工具、分类和首页', () => {
   assert(publicPath('index.html') === '/');
 });
 
-// 从 index.html 内联的 TOOLS 数组提取 url 列表
+// 首页已拆分为首屏内联 TOOLS 切片 + 外部可缓存目录 assets/data/tools-catalog.json
+const catalogJson = JSON.parse(readText('assets/data/tools-catalog.json'));
+const catalogUrls = Array.isArray(catalogJson) ? catalogJson.map((t) => t.url) : [];
 const toolsArrMatch = indexHtml.match(/const TOOLS = \[([\s\S]*?)\n\s*\];/);
 const indexUrls = toolsArrMatch
   ? [...toolsArrMatch[1].matchAll(/^\s*url:\s*["']([^"']+)["']/gm)].map((m) => m[1])
   : [];
 
-test('index.html 含内联 TOOLS 数组', () => {
+test('index.html 含精简首屏 TOOLS 切片与外部目录指针', () => {
   assert(toolsArrMatch, '未找到 const TOOLS = [ ... ];');
-  assert(indexUrls.length > 0, 'TOOLS 数组为空');
+  assert(indexUrls.length > 0 && indexUrls.length <= 64, `首屏内联数量应为 1..64，实际 ${indexUrls.length}`);
+  assert(
+    indexHtml.includes("TOOLS_CATALOG_URL = 'assets/data/tools-catalog.json'") ||
+      indexHtml.includes('TOOLS_CATALOG_URL = "assets/data/tools-catalog.json"'),
+    'index.html 缺少 TOOLS_CATALOG_URL 指向 assets/data/tools-catalog.json'
+  );
+  const totalMatch = indexHtml.match(/TOTAL_TOOL_COUNT\s*=\s*(\d+)/);
+  assert(totalMatch && Number(totalMatch[1]) === toolCount, `TOTAL_TOOL_COUNT 应为 ${toolCount}`);
 });
 
-test(`index.html TOOLS 数量与 tools.json 一致 (${toolCount})`, () => {
+test(`assets/data/tools-catalog.json 数量与 tools.json 一致 (${toolCount})`, () => {
   assert(
-    indexUrls.length === toolCount,
-    `index.html 有 ${indexUrls.length} 个，tools.json 有 ${toolCount} 个 —— 请运行 npm run sync:tools`
+    catalogUrls.length === toolCount,
+    `tools-catalog.json 有 ${catalogUrls.length} 个，tools.json 有 ${toolCount} 个 —— 请运行 npm run sync`
   );
 });
 
-test('每个工具 path 都出现在 index.html TOOLS 中', () => {
-  const set = new Set(indexUrls);
+test('每个工具 path 都出现在 assets/data/tools-catalog.json 中', () => {
+  const set = new Set(catalogUrls);
   const missing = toolPaths.filter((p) => !set.has(p));
-  assert(missing.length === 0, `index.html 缺少:\n${missing.slice(0, 20).join('\n')}`);
+  assert(missing.length === 0, `tools-catalog.json 缺少:\n${missing.slice(0, 20).join('\n')}`);
 });
 
 test(`index.html tool-count 数字与工具数一致 (${toolCount})`, () => {

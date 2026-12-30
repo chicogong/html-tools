@@ -10,6 +10,7 @@ const DIST_DIR = path.join(ROOT_DIR, 'dist');
 const INCLUDE_DIRS = ['tools', 'assets', 'i18n'];
 const INCLUDE_FILES = [
   'index.html',
+  '404.html',
   'manifest.json',
   'sitemap.xml',
   'robots.txt',

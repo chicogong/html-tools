@@ -422,12 +422,19 @@
   /* --------------------------------------------------------
    * 启动
    * ------------------------------------------------------ */
+  function isHomePage() {
+    return Boolean(doc.getElementById('tools-grid'));
+  }
+
   function start() {
+    var homePage = isHomePage();
     recordRecentTool();
     restoreFileLinks();
     normalizeHttpLinks();
-    injectFallbackCSS();
-    injectChrome();
+    if (!homePage) {
+      injectFallbackCSS();
+      injectChrome();
+    }
     loadHomepageRecentController();
     registerSW();
   }

@@ -95,10 +95,7 @@
     />
     <link rel="stylesheet" href="../../assets/css/tool-base.css" />
 
-    <link
-      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&amp;family=Space+Grotesk:wght@400;500;600&amp;display=swap"
-      rel="stylesheet"
-    />
+    
     <style>
       /* CSS 变量兼容垫片 (修复 d03c9548 改名遗留) */
       :root {
@@ -738,16 +735,52 @@
       </div>
     </div>
 
-    <script src="https://cdn.jsdelivr.net/npm/pinyin-pro@3.26.0/dist/index.js"></script>
     <script>
       let currentMode = "plain";
       let lastResult = { pinyin: "", text: "" };
+      let pinyinProPromise = null;
+      const PINYIN_PRO_URL = "https://cdn.jsdelivr.net/npm/pinyin-pro@3.26.0/dist/index.js";
+      const DEFAULT_EXAMPLE_TEXT = "我爱北京天安门";
+      const DEFAULT_EXAMPLE_PINYIN = "wǒ ài běi jīng tiān ān mén";
+
+      function ensurePinyinPro() {
+        if (window.pinyinPro && typeof window.pinyinPro.pinyin === "function") {
+          return Promise.resolve(window.pinyinPro);
+        }
+        if (!pinyinProPromise) {
+          pinyinProPromise = new Promise((resolve, reject) => {
+            const script = document.createElement("script");
+            script.src = PINYIN_PRO_URL;
+            script.async = true;
+            script.onload = () => {
+              if (window.pinyinPro && typeof window.pinyinPro.pinyin === "function") {
+                resolve(window.pinyinPro);
+              } else {
+                pinyinProPromise = null;
+                reject(new Error("pinyin-pro unavailable"));
+              }
+            };
+            script.onerror = () => {
+              pinyinProPromise = null;
+              reject(new Error("Failed to load pinyin-pro"));
+            };
+            document.head.appendChild(script);
+          });
+        }
+        return pinyinProPromise;
+      }
 
       function init() {
         setupOutputTabs();
         loadTheme();
-        // Default example
-        setExample("我爱北京天安门");
+        const inputEl = document.getElementById("input");
+        if (inputEl) {
+          inputEl.addEventListener("focus", () => {
+            ensurePinyinPro().catch(() => {});
+          }, { once: true });
+        }
+        // Default example renders immediately without blocking on 111KB pinyin-pro
+        setExample(DEFAULT_EXAMPLE_TEXT);
       }
 
       window.setExample = function (text) {
@@ -769,6 +802,33 @@
         const separator = document.getElementById("separator").value;
         const multiple = document.getElementById("multiple").value === "true";
 
+        if (
+          !(window.pinyinPro && typeof window.pinyinPro.pinyin === "function") &&
+          input === DEFAULT_EXAMPLE_TEXT &&
+          toneType === "symbol" &&
+          outputType === "pinyin" &&
+          separator === " " &&
+          !multiple
+        ) {
+          lastResult = { pinyin: DEFAULT_EXAMPLE_PINYIN, text: input };
+          renderOutput(input, DEFAULT_EXAMPLE_PINYIN);
+          const hanziCount = (input.match(/[\u4e00-\u9fa5]/g) || []).length;
+          updateStats(hanziCount, 7, input.length);
+          return;
+        }
+
+        if (!(window.pinyinPro && typeof window.pinyinPro.pinyin === "function")) {
+          document.getElementById("output").innerHTML =
+            '<span style="color:var(--text-muted)">正在按需加载拼音词库...</span>';
+          ensurePinyinPro()
+            .then(() => convert())
+            .catch(() => {
+              document.getElementById("output").innerHTML =
+                '<span style="color:#ef4444">拼音词库加载失败，请检查网络后重试</span>';
+            });
+          return;
+        }
+
         try {
           let pinyinResult;
           const options = {
@@ -778,7 +838,7 @@
           };
 
           // Use pinyin-pro library
-          const { pinyin } = pinyinPro;
+          const { pinyin } = window.pinyinPro;
 
           if (outputType === "initial") {
             options.pattern = "initial";

@@ -60,7 +60,7 @@ test('sw.js PRECACHE_ASSETS 引用的文件都存在', () => {
   assert(m, '未找到 PRECACHE_ASSETS 数组');
   const assets = [...m[1].matchAll(/['"]([^'"]+)['"]/g)].map((x) => x[1]);
   assert(assets.length > 0, 'PRECACHE_ASSETS 为空');
-  const missing = assets.filter((a) => a !== '/' && !fileExists(toRel(a)));
+  const missing = assets.filter((a) => a !== '/' && !fileExists(toRel(a.split('?')[0])));
   assert(missing.length === 0, `缺失文件: ${missing.join(', ')}`);
 });
 
@@ -122,13 +122,17 @@ test('_headers 已配置静态资源缓存头且图片使用 immutable', () => {
   assert(headers.includes('immutable'), '_headers 缺少图片 immutable 长期缓存规则');
 });
 
-test('index.html 对 main.js 添加版本参数，防止旧缓存脚本误将计数覆盖为 48/15', () => {
+test('index.html 对 main.js 添加版本参数，且 sw.js 预缓存同一版本 URL', () => {
   const html = readText('index.html');
-  assert(
-    /<script\s+src="assets\/js\/main\.js\?v=[^"]+"\s+defer><\/script>/.test(html),
-    'index.html 应为 assets/js/main.js 附加 ?v= 版本参数以规避旧缓存错配'
+  const scriptMatch = html.match(
+    /<script\s+src="(assets\/js\/main\.js\?v=[^"]+)"\s+defer><\/script>/
   );
+  assert(scriptMatch, 'index.html 应为 assets/js/main.js 附加 ?v= 版本参数以规避旧缓存错配');
   const sw = readText('sw.js');
   const m = sw.match(/CACHE_NAME\s*=\s*['"]webutils-v(\d+)['"]/);
   assert(m && Number(m[1]) >= 6, '缓存错配修复后 sw.js CACHE_NAME 应 >= webutils-v6');
+  assert(
+    sw.includes(`'./${scriptMatch[1]}'`) || sw.includes(`"./${scriptMatch[1]}"`),
+    `sw.js PRECACHE_ASSETS 应预缓存 ./${scriptMatch[1]}，避免离线回退未命中`
+  );
 });

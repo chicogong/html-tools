@@ -12,7 +12,7 @@ const PRECACHE_ASSETS = [
   './apple-touch-icon.png',
   './manifest.json',
   './assets/css/main.css',
-  './assets/js/main.js',
+  './assets/js/main.js?v=20261230',
   './assets/css/tool-base.css',
   './assets/js/tool-chrome.js',
   './assets/js/recent-tools.js',

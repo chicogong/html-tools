@@ -25,6 +25,8 @@ const __dirname = path.dirname(__filename);
 const ROOT_DIR = path.join(__dirname, '..');
 const TOOLS_JSON = path.join(ROOT_DIR, 'tools.json');
 const INDEX_HTML = path.join(ROOT_DIR, 'index.html');
+const TOOLS_CATALOG_JSON = path.join(ROOT_DIR, 'assets', 'data', 'tools-catalog.json');
+const INITIAL_TOOLS_LIMIT = 48;
 const README_MD = path.join(ROOT_DIR, 'README.md');
 const README_EN_MD = path.join(ROOT_DIR, 'README.en.md');
 const SITEMAP_XML = path.join(ROOT_DIR, 'sitemap.xml');
@@ -524,22 +526,62 @@ function main() {
 
   const categoriesJs = `const CATEGORIES = [\n${categoriesItems.join('\n')}\n    ];`;
 
-  // 生成 TOOLS 数组
-  const toolsLines = [];
+  // 生成完整工具目录数据（按分类排序）
+  const orderedTools = [];
+  const categoryCountsObj = {};
 
   for (const catId of sortedCategories) {
     const catTools = groupedTools[catId];
     if (catTools && catTools.length > 0) {
-      const catName = categories[catId]?.name || catId;
-      toolsLines.push(`      // ${catName}`);
-
+      categoryCountsObj[catId] = catTools.length;
       for (const tool of catTools) {
-        toolsLines.push(toolToJsLine(tool));
+        orderedTools.push({
+          name: tool.name,
+          desc: tool.description || '',
+          category: tool.category,
+          icon: tool.icon || '🔧',
+          url: tool.path,
+          keywords: tool.keywords || '',
+          pop: Number.isFinite(tool.popularity) ? tool.popularity : 0
+        });
       }
     }
   }
 
-  const toolsJs = `const TOOLS = [\n${toolsLines.join('\n')}\n    ];`;
+  // 按热门度（popularity）稳定降序排列，确保首页首屏 48 张与各分类首页优先展示高频常用工具（如 JSON 格式化）
+  orderedTools.sort((a, b) => (b.pop || 0) - (a.pop || 0));
+
+  // 写入外部可缓存目录 JSON，消除 index.html ~358KB 内联脚本长任务
+  fs.mkdirSync(path.dirname(TOOLS_CATALOG_JSON), { recursive: true });
+  const catalogJson = `${JSON.stringify(orderedTools, null, 2)}\n`;
+  if (
+    !fs.existsSync(TOOLS_CATALOG_JSON) ||
+    fs.readFileSync(TOOLS_CATALOG_JSON, 'utf8') !== catalogJson
+  ) {
+    fs.writeFileSync(TOOLS_CATALOG_JSON, catalogJson);
+  }
+
+  // 首页仅内联首屏前 INITIAL_TOOLS_LIMIT 个热门工具，其余由 main.js 空闲/按需拉取
+  const initialTools = orderedTools.slice(0, INITIAL_TOOLS_LIMIT);
+  const toolsLines = initialTools.map((tool) =>
+    toolToJsLine({
+      name: tool.name,
+      description: tool.desc,
+      category: tool.category,
+      icon: tool.icon,
+      path: tool.url,
+      keywords: tool.keywords,
+      popularity: tool.pop
+    })
+  );
+
+  const metaJs = [
+    `const TOOLS_CATALOG_URL = 'assets/data/tools-catalog.json';`,
+    `    const TOTAL_TOOL_COUNT = ${orderedTools.length};`,
+    `    const CATEGORY_COUNTS = ${JSON.stringify(categoryCountsObj)};`,
+    `    const TOOLS = [\n${toolsLines.join('\n')}\n    ];`
+  ].join('\n');
+  const toolsJs = metaJs;
 
   // 生成分类落地页（须在 sitemap 之前，sitemap 要纳入这些页面的 URL）
   const registeredPaths = new Set(tools.map((t) => t.path));
@@ -611,8 +653,9 @@ function updateIndexHtml(categoriesJs, toolsJs, toolCount, categoryCount) {
     updated = true;
   }
 
-  // 替换 TOOLS 数组
-  const toolsRegex = /const TOOLS = \[\s*[\s\S]*?\n\s*\];/;
+  // 替换 TOOLS 元数据与首屏切片数组
+  const toolsRegex =
+    /(?:const TOOLS_CATALOG_URL =[\s\S]*?\n\s*)?const TOOLS = \[\s*[\s\S]*?\n\s*\];/;
   if (toolsRegex.test(html)) {
     html = html.replace(toolsRegex, () => toolsJs);
     updated = true;

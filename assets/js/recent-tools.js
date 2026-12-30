@@ -55,7 +55,11 @@
 
   function currentUrlCategory() {
     try {
-      return new URL(window.location.href).searchParams.get(CATEGORY_PARAM);
+      var url = new URL(window.location.href);
+      var fromSearch = url.searchParams.get(CATEGORY_PARAM);
+      if (fromSearch) return fromSearch;
+      if (url.hash === '#recent') return 'recent';
+      return null;
     } catch (error) {
       return null;
     }
@@ -134,11 +138,12 @@
     return button;
   }
 
-  var recentButton = createRecentButton();
+  createRecentButton();
   var recentMode = currentUrlCategory() === 'recent';
 
   function updateButtonCount(validCount) {
-    var count = recentButton.querySelector('.cat-count');
+    var recentBtn = createRecentButton();
+    var count = recentBtn && recentBtn.querySelector('.cat-count');
     if (!count) return;
 
     count.textContent = String(validCount);
@@ -166,12 +171,32 @@
     if (!recentMode) return;
 
     var recents = readRecents();
+    var query = searchInput.value.toLowerCase().trim();
+    var recentBtn = createRecentButton();
+
+    if (window.WebUtilsHome && typeof window.WebUtilsHome.renderRecentTools === 'function') {
+      var renderNow = function () {
+        if (!recentMode) return;
+        var res = window.WebUtilsHome.renderRecentTools(recents, query);
+        categories.querySelectorAll('.category-btn').forEach(function (button) {
+          button.classList.toggle('active', button.dataset.category === 'recent');
+        });
+        updateButtonCount(res.validCount);
+        updateEmptyState(res.visibleCount, query);
+      };
+      if (typeof window.WebUtilsHome.ensureFullCatalog === 'function') {
+        window.WebUtilsHome.ensureFullCatalog().then(renderNow);
+      } else {
+        renderNow();
+      }
+      return;
+    }
+
     var rank = new Map();
     recents.forEach(function (path, index) {
       if (!rank.has(path)) rank.set(path, index);
     });
 
-    var query = searchInput.value.toLowerCase().trim();
     var cards = Array.prototype.slice.call(toolsGrid.querySelectorAll('.tool-card'));
     var visibleCards = [];
     var validRecentPaths = new Set();
@@ -195,42 +220,47 @@
       });
 
     categories.querySelectorAll('.category-btn').forEach(function (button) {
-      button.classList.toggle('active', button === recentButton);
+      button.classList.toggle('active', button === recentBtn);
     });
 
     updateButtonCount(validRecentPaths.size);
     updateEmptyState(visibleCards.length, query);
   }
 
-  recentButton.addEventListener('click', function () {
-    recentMode = true;
-    updateRecentUrl();
-    applyRecentFilter();
-  });
-
-  // 普通分类按钮仍由 main.js 处理；这里仅退出最近模式，避免干扰原有过滤逻辑。
+  // 统一使用容器事件委托，避免 renderCategories() 重建 DOM 后监听丢失
   categories.addEventListener('click', function (event) {
     var button = event.target.closest && event.target.closest('.category-btn');
-    if (button && button !== recentButton) recentMode = false;
+    if (!button) return;
+    if (button.dataset.category === 'recent') {
+      recentMode = true;
+      updateRecentUrl();
+      applyRecentFilter();
+    } else {
+      recentMode = false;
+    }
   });
 
-  // main.js 的搜索监听先执行，本监听随后将结果重新约束到最近访问集合。
   searchInput.addEventListener('input', function () {
     if (recentMode) applyRecentFilter();
   });
 
   window.addEventListener('popstate', function () {
     recentMode = currentUrlCategory() === 'recent';
-    if (recentMode) requestAnimationFrame(applyRecentFilter);
+    if (recentMode) {
+      applyRecentFilter();
+      requestAnimationFrame(applyRecentFilter);
+    }
   });
 
   window.addEventListener('storage', function (event) {
     if (event.key === RECENTS_KEY && recentMode) applyRecentFilter();
   });
 
-  if (recentMode) requestAnimationFrame(applyRecentFilter);
+  if (recentMode) {
+    applyRecentFilter();
+    requestAnimationFrame(applyRecentFilter);
+  }
 
-  // 新增按钮后重新触发分类溢出检测。
   try {
     window.dispatchEvent(new Event('resize'));
   } catch (error) {}

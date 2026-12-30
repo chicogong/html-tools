@@ -18,7 +18,8 @@ const TEST_FILES = [
   'standalone-export.test.js',
   'recent-tools.test.js',
   'token-usage-normalizer.test.js',
-  'release-notes.test.js'
+  'release-notes.test.js',
+  'security-perf.test.js'
 ];
 
 let crashed = 0;

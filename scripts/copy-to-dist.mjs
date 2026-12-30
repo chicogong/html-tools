@@ -15,6 +15,7 @@ const INCLUDE_FILES = [
   'robots.txt',
   'sw.js',
   'llms.txt',
+  'llms-full.txt',
   '_headers',
   '_redirects',
   'apple-touch-icon.png',

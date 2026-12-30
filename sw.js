@@ -1,5 +1,5 @@
 // Service Worker for WebUtils PWA
-const CACHE_NAME = 'webutils-v5';
+const CACHE_NAME = 'webutils-v6';
 const OFFLINE_URL = './offline.html';
 
 // Assets to cache immediately on install

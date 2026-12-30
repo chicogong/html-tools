@@ -115,9 +115,20 @@ test('sw.js 已升级缓存版本且同源 JS/CSS/JSON 走 network-first', () =>
   );
 });
 
-test('_headers 已配置静态资源长期缓存头', () => {
+test('_headers 已配置静态资源缓存头且图片使用 immutable', () => {
   const headers = readText('_headers');
   assert(headers.includes('/assets/js/*'), '_headers 缺少 /assets/js/* 缓存规则');
   assert(headers.includes('/assets/data/*'), '_headers 缺少 /assets/data/* 缓存规则');
   assert(headers.includes('immutable'), '_headers 缺少图片 immutable 长期缓存规则');
+});
+
+test('index.html 对 main.js 添加版本参数，防止旧缓存脚本误将计数覆盖为 48/15', () => {
+  const html = readText('index.html');
+  assert(
+    /<script\s+src="assets\/js\/main\.js\?v=[^"]+"\s+defer><\/script>/.test(html),
+    'index.html 应为 assets/js/main.js 附加 ?v= 版本参数以规避旧缓存错配'
+  );
+  const sw = readText('sw.js');
+  const m = sw.match(/CACHE_NAME\s*=\s*['"]webutils-v(\d+)['"]/);
+  assert(m && Number(m[1]) >= 6, '缓存错配修复后 sw.js CACHE_NAME 应 >= webutils-v6');
 });

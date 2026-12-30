@@ -190,25 +190,6 @@ function renderCategories() {
   document.getElementById('category-count').textContent = activeCategories.length - 2; // Exclude 'all' and 'favorites'
 
   activeCategories.forEach((cat) => {
-    if (cat.id === 'favorites') {
-      // 「最近」按钮由 recent-tools.js 负责，这里先按它的结构预置，避免稍后插入时挤动其他分类按钮
-      const recentBtn = document.createElement('button');
-      recentBtn.className = 'category-btn';
-      recentBtn.dataset.category = 'recent';
-      const recentIcon = document.createElement('span');
-      recentIcon.className = 'cat-icon';
-      recentIcon.textContent = '🕐';
-      recentBtn.appendChild(recentIcon);
-      const recentLabel = document.createElement('span');
-      recentLabel.textContent = '最近';
-      recentBtn.appendChild(recentLabel);
-      const recentCount = document.createElement('span');
-      recentCount.className = 'cat-count';
-      recentCount.hidden = true;
-      recentBtn.appendChild(recentCount);
-      categoriesContainer.appendChild(recentBtn);
-    }
-
     const btn = document.createElement('button');
     btn.className = 'category-btn' + (cat.id === currentCategory ? ' active' : '');
     btn.dataset.category = cat.id;
@@ -233,6 +214,26 @@ function renderCategories() {
       setCategory(cat.id, { updateUrl: true });
     });
     categoriesContainer.appendChild(btn);
+
+    if (cat.id === 'favorites') {
+      // 「最近」按钮由 recent-tools.js 负责，这里先按它的结构预置，避免稍后插入时挤动其他分类按钮
+      const recentBtn = document.createElement('button');
+      recentBtn.type = 'button';
+      recentBtn.className = 'category-btn';
+      recentBtn.dataset.category = 'recent';
+      const recentIcon = document.createElement('span');
+      recentIcon.className = 'cat-icon';
+      recentIcon.textContent = '🕐';
+      recentBtn.appendChild(recentIcon);
+      const recentLabel = document.createElement('span');
+      recentLabel.textContent = '最近';
+      recentBtn.appendChild(recentLabel);
+      const recentCount = document.createElement('span');
+      recentCount.className = 'cat-count';
+      recentCount.hidden = true;
+      recentBtn.appendChild(recentCount);
+      categoriesContainer.appendChild(recentBtn);
+    }
   });
 }
 

@@ -175,7 +175,11 @@
           }
           continue;
         }
-        if (!SAFE_HTML_ATTRS.has(attrName) && !attrName.startsWith('aria-') && !attrName.startsWith('data-')) {
+        if (
+          !SAFE_HTML_ATTRS.has(attrName) &&
+          !attrName.startsWith('aria-') &&
+          !attrName.startsWith('data-')
+        ) {
           child.removeAttribute(attr.name);
           continue;
         }
@@ -246,7 +250,9 @@
         if (attrName === 'href' || attrName === 'xlink:href') {
           var safeHref =
             tag === 'use'
-              ? String(attrVal || '').trim().startsWith('#')
+              ? String(attrVal || '')
+                  .trim()
+                  .startsWith('#')
               : isSafeUrl(attrVal, false);
           if (!safeHref) {
             child.removeAttribute(attr.name);

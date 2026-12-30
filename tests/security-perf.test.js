@@ -18,10 +18,16 @@ test('markdown-preview.html 已接入安全净化并修复超长文本布局溢�
   const html = readText('tools/dev/markdown-preview.html');
   assert(html.includes('html-sanitizer.js'), 'markdown-preview.html 未加载 html-sanitizer.js');
   assert(html.includes('sanitizeHtml'), 'markdown-preview.html 未调用 sanitizeHtml');
-  assert(html.includes('overflow-wrap: anywhere'), 'markdown-preview.html 缺少 overflow-wrap: anywhere');
+  assert(
+    html.includes('overflow-wrap: anywhere'),
+    'markdown-preview.html 缺少 overflow-wrap: anywhere'
+  );
   assert(html.includes('min-width: 0'), 'markdown-preview.html 缺少 min-width: 0 弹性约束');
   const fontLinks = html.match(/fonts\.googleapis\.com\/css2\?/g) || [];
-  assert(fontLinks.length === 1, `markdown-preview.html 字体样式表应为 1 份，实际 ${fontLinks.length}`);
+  assert(
+    fontLinks.length === 1,
+    `markdown-preview.html 字体样式表应为 1 份，实际 ${fontLinks.length}`
+  );
 });
 
 test('全仓关键 Markdown/HTML/SVG 预览页已统一接入 html-sanitizer.js', () => {
@@ -64,7 +70,10 @@ test('index.html 无不存在的 icon-192x192.png 引用且已精简字体与体
     !indexHtml.includes('/assets/images/icons/icon-192x192.png'),
     'index.html 仍包含 404 的 icon-192x192.png 引用'
   );
-  assert(!indexHtml.includes('rel="preload"\n      as="style"'), 'index.html 不应 preload Google Fonts 样式表');
+  assert(
+    !indexHtml.includes('rel="preload"\n      as="style"'),
+    'index.html 不应 preload Google Fonts 样式表'
+  );
   assert(indexHtml.length < 60000, `index.html 应小于 60KB，当前 ${indexHtml.length} bytes`);
 });
 
@@ -74,7 +83,10 @@ test('汉字转拼音页按需加载 pinyin-pro 且拼音/二维码页无重复 
     !/<script\s+src="[^"]*pinyin-pro[^"]*"/.test(pinyinHtml),
     'tools/text/pinyin.html 不应同步阻塞加载 pinyin-pro'
   );
-  assert(pinyinHtml.includes('ensurePinyinPro'), 'tools/text/pinyin.html 应实现按需加载 ensurePinyinPro');
+  assert(
+    pinyinHtml.includes('ensurePinyinPro'),
+    'tools/text/pinyin.html 应实现按需加载 ensurePinyinPro'
+  );
   for (const page of ['tools/text/pinyin.html', 'tools/generator/qrcode-generator.html']) {
     const content = readText(page);
     const count = (content.match(/fonts\.googleapis\.com\/css2\?/g) || []).length;
@@ -150,7 +162,12 @@ test('tool-chrome.js 在首页不注入重复的悬浮按钮与主题切换按�
     navigator: {},
     requestAnimationFrame: (cb) => cb(),
     window: {
-      location: { href: `${SITE}/`, pathname: '/', hostname: siteUrl.hostname, protocol: siteUrl.protocol },
+      location: {
+        href: `${SITE}/`,
+        pathname: '/',
+        hostname: siteUrl.hostname,
+        protocol: siteUrl.protocol
+      },
       matchMedia: () => ({ matches: true }),
       addEventListener() {},
       ToolChrome: null
@@ -226,20 +243,26 @@ test('首页增量渲染、850个A不误命中、?q=参数同步、主题切换�
         node.children = [];
       },
       contains(target) {
-        return node === target || node.children.some((c) => c === target || (c.contains && c.contains(target)));
+        return (
+          node === target ||
+          node.children.some((c) => c === target || (c.contains && c.contains(target)))
+        );
       },
       querySelector(sel) {
-        if (sel === '.theme-icon') return node.children.find((c) => c.className === 'theme-icon') || null;
+        if (sel === '.theme-icon')
+          return node.children.find((c) => c.className === 'theme-icon') || null;
         if (sel === '.no-results-icon') return node.children[0] || null;
         if (sel === 'p') return node.children[1] || null;
-        if (sel === '.load-more-btn') return node.children.find((c) => c.className === 'load-more-btn') || null;
+        if (sel === '.load-more-btn')
+          return node.children.find((c) => c.className === 'load-more-btn') || null;
         const m = sel.match(/\[data-category="([^"]+)"\]/);
         if (m) return node.children.find((c) => c.dataset && c.dataset.category === m[1]) || null;
         return null;
       },
       querySelectorAll(sel) {
         if (sel === '.tool-card') return node.children.filter((c) => c.className === 'tool-card');
-        if (sel === '.category-btn') return node.children.filter((c) => c.className.includes('category-btn'));
+        if (sel === '.category-btn')
+          return node.children.filter((c) => c.className.includes('category-btn'));
         return [];
       }
     };
@@ -319,7 +342,13 @@ test('首页增量渲染、850个A不误命中、?q=参数同步、主题切换�
     body: makeNode('body'),
     getElementById: (id) => byId[id] || container.children.find((c) => c.id === id) || null,
     createElement: makeNode,
-    createDocumentFragment: () => ({ isFragment: true, children: [], appendChild(c) { this.children.push(c); } }),
+    createDocumentFragment: () => ({
+      isFragment: true,
+      children: [],
+      appendChild(c) {
+        this.children.push(c);
+      }
+    }),
     querySelectorAll: (sel) => (sel === '.category-btn' ? categories.querySelectorAll(sel) : []),
     addEventListener() {}
   };
@@ -328,7 +357,11 @@ test('首页增量渲染、850个A不误命中、?q=参数同步、主题切换�
     { id: 'all', name: '全部', icon: '🏠' },
     { id: 'favorites', name: '收藏', icon: '⭐' },
     { id: 'recent', name: '最近', icon: '🕐' },
-    ...Array.from(new Set(catalog.map((t) => t.category))).map((id) => ({ id, name: id, icon: '🔧' }))
+    ...Array.from(new Set(catalog.map((t) => t.category))).map((id) => ({
+      id,
+      name: id,
+      icon: '🔧'
+    }))
   ];
 
   const ctx = {
@@ -369,7 +402,10 @@ test('首页增量渲染、850个A不误命中、?q=参数同步、主题切换�
 
   // 1. ?q=json 生效
   assert(searchInput.value === 'json', `?q=json 未回填搜索框，实际: ${searchInput.value}`);
-  assert(toolsGrid.children.length > 0 && toolsGrid.children.length <= 48, `初始渲染卡片数应 <= 48，实际 ${toolsGrid.children.length}`);
+  assert(
+    toolsGrid.children.length > 0 && toolsGrid.children.length <= 48,
+    `初始渲染卡片数应 <= 48，实际 ${toolsGrid.children.length}`
+  );
 
   // 2. 主题切换连续往返不卡死
   themeToggle.dispatch('click');
@@ -382,7 +418,10 @@ test('首页增量渲染、850个A不误命中、?q=参数同步、主题切换�
   // 3. 850 个 A 不应误命中
   searchInput.value = 'A'.repeat(850);
   searchInput.dispatch('input');
-  assert(toolsGrid.children.length === 0, `850 个 A 应命中 0 个工具，实际命中 ${toolsGrid.children.length}`);
+  assert(
+    toolsGrid.children.length === 0,
+    `850 个 A 应命中 0 个工具，实际命中 ${toolsGrid.children.length}`
+  );
   assert(currentHref.includes('q=AAA'), '输入搜索词应同步 ?q= 参数到 URL');
 
   // 4. 性能自测：搜 'j' + 切回全部，全量 1092 工具筛选 + 增量渲染应在 100ms 内完成
@@ -395,6 +434,12 @@ test('首页增量渲染、850个A不误命中、?q=参数同步、主题切换�
   searchInput.dispatch('input');
   const t2 = performance.now();
   assert(jCards > 0 && jCards <= 48, `搜 j 渲染卡片应分页在 <= 48，实际 ${jCards}`);
-  assert(toolsGrid.children.length === 48, `清空搜索切回全部应仅渲染 48 张首屏卡片，实际 ${toolsGrid.children.length}`);
-  assert(t1 - t0 < 100 && t2 - t1 < 100, `筛选/切回耗时过长: search=${(t1 - t0).toFixed(1)}ms, reset=${(t2 - t1).toFixed(1)}ms`);
+  assert(
+    toolsGrid.children.length === 48,
+    `清空搜索切回全部应仅渲染 48 张首屏卡片，实际 ${toolsGrid.children.length}`
+  );
+  assert(
+    t1 - t0 < 100 && t2 - t1 < 100,
+    `筛选/切回耗时过长: search=${(t1 - t0).toFixed(1)}ms, reset=${(t2 - t1).toFixed(1)}ms`
+  );
 });

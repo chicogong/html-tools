@@ -36,7 +36,10 @@ const indexUrls = toolsArrMatch
 
 test('index.html 含精简首屏 TOOLS 切片与外部目录指针', () => {
   assert(toolsArrMatch, '未找到 const TOOLS = [ ... ];');
-  assert(indexUrls.length > 0 && indexUrls.length <= 64, `首屏内联数量应为 1..64，实际 ${indexUrls.length}`);
+  assert(
+    indexUrls.length > 0 && indexUrls.length <= 64,
+    `首屏内联数量应为 1..64，实际 ${indexUrls.length}`
+  );
   assert(
     indexHtml.includes("TOOLS_CATALOG_URL = 'assets/data/tools-catalog.json'") ||
       indexHtml.includes('TOOLS_CATALOG_URL = "assets/data/tools-catalog.json"'),

@@ -29,8 +29,7 @@ let renderedMatchedCount = 0;
 let searchDebounceTimer = null;
 let loadMoreObserver = null;
 let fullCatalogPromise = null;
-let fullCatalogLoaded =
-  typeof TOTAL_TOOL_COUNT === 'undefined' || TOOLS.length >= TOTAL_TOOL_COUNT;
+let fullCatalogLoaded = typeof TOTAL_TOOL_COUNT === 'undefined' || TOOLS.length >= TOTAL_TOOL_COUNT;
 
 // 预计算搜索索引缓存，避免每次按键对 1000+ 工具重复执行大小写/拼音转换
 let searchIndexCache = [];
@@ -157,7 +156,11 @@ function getQueryFromUrl() {
   return (params.get(SEARCH_PARAM) || '').trim();
 }
 
-function updateUrlParams({ category = currentCategory, query = searchInput.value.trim(), push = false } = {}) {
+function updateUrlParams({
+  category = currentCategory,
+  query = searchInput.value.trim(),
+  push = false
+} = {}) {
   try {
     const url = new URL(window.location.href);
     const hashCategory = url.hash.slice(1);
@@ -314,17 +317,12 @@ function renderCategories() {
     (cat) => cat.id === 'all' || cat.id === 'favorites' || categoryCounts[cat.id]
   );
 
-  if (
-    currentCategory !== 'recent' &&
-    !activeCategories.some((cat) => cat.id === currentCategory)
-  ) {
+  if (currentCategory !== 'recent' && !activeCategories.some((cat) => cat.id === currentCategory)) {
     currentCategory = 'all';
   }
 
   const totalCount =
-    !fullCatalogLoaded && typeof TOTAL_TOOL_COUNT !== 'undefined'
-      ? TOTAL_TOOL_COUNT
-      : TOOLS.length;
+    !fullCatalogLoaded && typeof TOTAL_TOOL_COUNT !== 'undefined' ? TOTAL_TOOL_COUNT : TOOLS.length;
   const toolCountEl = document.getElementById('tool-count');
   const categoryCountEl = document.getElementById('category-count');
   if (toolCountEl) toolCountEl.textContent = totalCount;
@@ -517,7 +515,10 @@ function updateLoadMoreUI() {
 
   const totalAvailable =
     !fullCatalogLoaded && currentCategory === 'all' && !searchInput.value.trim()
-      ? Math.max(currentMatchedIndices.length, typeof TOTAL_TOOL_COUNT !== 'undefined' ? TOTAL_TOOL_COUNT : 0)
+      ? Math.max(
+          currentMatchedIndices.length,
+          typeof TOTAL_TOOL_COUNT !== 'undefined' ? TOTAL_TOOL_COUNT : 0
+        )
       : currentMatchedIndices.length;
 
   const hasMore = renderedMatchedCount < totalAvailable;
@@ -755,8 +756,7 @@ function fuzzyMatchWithTolerance(text, query) {
 
 function getSearchScore(tool, query, toolIndex) {
   const q = query.toLowerCase();
-  const indexed =
-    typeof toolIndex === 'number' ? getIndexedTool(toolIndex) : null;
+  const indexed = typeof toolIndex === 'number' ? getIndexedTool(toolIndex) : null;
   const name = indexed ? indexed.name : tool.name.toLowerCase();
   const desc = indexed ? indexed.desc : tool.desc.toLowerCase();
   const keywords = indexed ? indexed.keywords : tool.keywords.toLowerCase();
@@ -968,7 +968,9 @@ window.WebUtilsHome = {
       if (!rank.has(path)) rank.set(path, idx);
     });
 
-    const q = String(query || '').toLowerCase().trim();
+    const q = String(query || '')
+      .toLowerCase()
+      .trim();
     const matched = [];
     const validRecentPaths = new Set();
 
@@ -995,9 +997,13 @@ window.WebUtilsHome = {
 // ==================== 事件绑定 ====================
 searchInput.addEventListener('input', handleSearchInput);
 searchInput.addEventListener('focus', loadPinyinPro, { once: true });
-searchInput.addEventListener('focus', () => {
-  ensureFullCatalog();
-}, { once: true });
+searchInput.addEventListener(
+  'focus',
+  () => {
+    ensureFullCatalog();
+  },
+  { once: true }
+);
 searchInput.addEventListener('input', loadPinyinPro);
 
 window.addEventListener('popstate', () => {

@@ -99,14 +99,20 @@ test('manifest.json shortcuts 的 url 都指向真实文件（支持 clean URL�
 
 test('404.html 存在且打包脚本包含 404.html', () => {
   assert(fileExists('404.html'), '根目录缺少 404.html');
-  assert(readText('scripts/copy-to-dist.mjs').includes("'404.html'"), 'copy-to-dist.mjs 未包含 404.html');
+  assert(
+    readText('scripts/copy-to-dist.mjs').includes("'404.html'"),
+    'copy-to-dist.mjs 未包含 404.html'
+  );
 });
 
 test('sw.js 已升级缓存版本且同源 JS/CSS/JSON 走 network-first', () => {
   const sw = readText('sw.js');
   const m = sw.match(/CACHE_NAME\s*=\s*['"]webutils-v(\d+)['"]/);
   assert(m && Number(m[1]) >= 5, 'sw.js CACHE_NAME 应 >= webutils-v5');
-  assert(sw.includes("request.destination === 'script'"), 'sw.js 应为同源 JS/CSS 启用 network-first');
+  assert(
+    sw.includes("request.destination === 'script'"),
+    'sw.js 应为同源 JS/CSS 启用 network-first'
+  );
 });
 
 test('_headers 已配置静态资源长期缓存头', () => {

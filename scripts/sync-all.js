@@ -549,8 +549,11 @@ function main() {
 
   // 写入外部可缓存目录 JSON，消除 index.html ~358KB 内联脚本长任务
   fs.mkdirSync(path.dirname(TOOLS_CATALOG_JSON), { recursive: true });
-  const catalogJson = JSON.stringify(orderedTools);
-  if (!fs.existsSync(TOOLS_CATALOG_JSON) || fs.readFileSync(TOOLS_CATALOG_JSON, 'utf8') !== catalogJson) {
+  const catalogJson = `${JSON.stringify(orderedTools, null, 2)}\n`;
+  if (
+    !fs.existsSync(TOOLS_CATALOG_JSON) ||
+    fs.readFileSync(TOOLS_CATALOG_JSON, 'utf8') !== catalogJson
+  ) {
     fs.writeFileSync(TOOLS_CATALOG_JSON, catalogJson);
   }
 
@@ -646,7 +649,8 @@ function updateIndexHtml(categoriesJs, toolsJs, toolCount, categoryCount) {
   }
 
   // 替换 TOOLS 元数据与首屏切片数组
-  const toolsRegex = /(?:const TOOLS_CATALOG_URL =[\s\S]*?\n\s*)?const TOOLS = \[\s*[\s\S]*?\n\s*\];/;
+  const toolsRegex =
+    /(?:const TOOLS_CATALOG_URL =[\s\S]*?\n\s*)?const TOOLS = \[\s*[\s\S]*?\n\s*\];/;
   if (toolsRegex.test(html)) {
     html = html.replace(toolsRegex, () => toolsJs);
     updated = true;
